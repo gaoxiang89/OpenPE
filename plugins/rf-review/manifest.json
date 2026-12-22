@@ -1,0 +1,22 @@
+{
+  "id": "rf-review@openpe",
+  "name": "RF Layout Review",
+  "description": "Review RF layout geometry against user-supplied clearances, keepout circles and stitching-via budgets.",
+  "detail": "Compare accepted PCB copper geometry with explicit user-supplied geometric budgets: antenna keepout circle intrusions from copper objects, spacing between selected RF and aggressor tracks, and distance from RF tracks to reference-net vias. Reference copper zones must be ground reference copper zones on copper layers with known net IDs. This is a geometric layout review against user budgets and geometry only. It never claims RF performance, characteristic impedance compliance, antenna or impedance matching correctness, electromagnetic emissions or regulatory certification.",
+  "version": "0.1.0",
+  "author": "OpenPE",
+  "category": "PCB design",
+  "capabilities": [
+    "Antenna keepout circle copper intrusion checks",
+    "RF-to-aggressor track clearance checks",
+    "Reference stitching-via distance checks",
+    "Explicit user geometric budgets with partial-coverage evidence"
+  ],
+  "apiVersion": 1,
+  "runtime": "builtin",
+  "permissions": [],
+  "contributes": {
+    "capabilities": ["rf.reviewLayout"]
+  },
+  "projectDirectory": "rf-review"
+}

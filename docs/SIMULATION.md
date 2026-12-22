@@ -2,11 +2,83 @@
 
 See [Pulsim](PULSIM.md) for the independent digital control and switching simulation plugin.
 
-OpenPE supports bounded transient simulation of the ten native projects with simulation benches under `examples/` and a programmatically defined ideal high-side Buck stage. The local service compiles validated schematic snapshots and runs the bundled ngspice 47 console on win32-x64, darwin-arm64 or linux-x64. Unsupported circuits, pin mappings, custom models and executable directives fail visibly. A completed transient does not establish ERC/DRC, complete losses, junction temperatures, control-loop qualification or production validation. The Layout Thermal plugin can explicitly import the supported dissipative paths described below.
+OpenPE supports bounded transient simulation of the ten native projects with simulation benches under `examples/` and a programmatically defined ideal high-side Buck stage. The local service compiles validated schematic snapshots and runs the bundled ngspice 47 console on win32-x64, darwin-arm64 or linux-x64. Unsupported circuits, pin mappings, custom models and executable directives fail visibly. A completed transient does not establish ERC/DRC, complete losses, junction temperatures, control-loop qualification or production validation. The Layout Thermal plugin can explicitly import the supported dissipative paths described below. Executable Run remains limited to those reviewed profiles; a separate read-only query compiles bounded general analog decks without executing a solver (see below).
 
 [API.md](API.md#spice-capabilities) defines exact schemas,
 [PLUGINS.md](PLUGINS.md) lifecycle, [FORMAT.md](FORMAT.md) native attributes
 and [CORE.md](CORE.md) shared validation/review.
+
+## General analog deck compilation
+
+`plugins/spice-simulation/domain/general-analog.ts` provides pure
+`buildGeneralAnalogDeck(circuit, input)`, plus the read-only Workbench capability
+`simulation.compileGeneralAnalog` (see
+[API](API.md#general-analog-deck-compilation)). This path is independent of
+`buildSpiceDeck` and never relaxes the existing transient Run profile checks.
+
+Supported stamped devices, independent of external `.lib` files:
+- Two-terminal passives R, C and L (`Device:R`, `Device:C`, `Device:L` and reviewed
+  basic passive model selections on supported two-pin connectors), stamped from
+  the native `Value` via `passiveValue` in circuit order. Values must be finite and
+  positive. Passives are never listed in `devices`.
+- `devices[]` entries map explicit symbol pin numbers (`pins` strings), never
+  symbol name guesses:
+  - `diode` (2 pins `[anode, cathode]`): `D` card and `.model ... D(IS=<is> N=<n>)`
+    (defaults `is` `1e-14`, `n` `1`).
+  - `npn` / `pnp` (3 pins `[collector, base, emitter]`): `Q` card and
+    `.model ... NPN(IS=<is> BF=<bf>)` or `PNP(...)` (defaults `is` `1e-14`, `bf` `100`).
+  - `nmos` / `pmos` (3 pins `[drain, gate, source]` with bulk tied to source, or 4
+    pins `[drain, gate, source, bulk]`): `M` card and level-1 model `KP` / `VTO`
+    (defaults `kp` `2e-5`; signed `vt0` default `1` for NMOS and `-1` for PMOS).
+  - `opamp` (5 pins `[nonInverting, inverting, positiveSupply, negativeSupply, output]`):
+    emits one `.subckt OPENPE_OA_<n> inp inn vp vn out` block per opamp with literal
+    numbers and a matching `X` instance. Internal topology is `Rin inp inn <inputResistance>`,
+    `E1 nint 0 inp inn <gain>`, `Rout nint out <outputResistance>` and
+    `C1 nint 0 <C>` with `C = 1/(2*pi*(gbwHz/gain)*outputResistance)`. Defaults:
+    `gain` `1e5` (must exceed 1), `gbwHz` `1e6`, `inputResistance` `1e9`,
+    `outputResistance` `100`. `vp` and `vn` are declared ports not referenced inside
+    the linear block, so supply-rail saturation and clipping are not modeled.
+  - `voltage-source` / `current-source` (2 pins `[positive, negative]`; positive
+    source current flows from first node through the source to the second node):
+    `waveform` is `dc` (`value`), `pulse` (`initial`, `pulsed`, `delay`, `rise`,
+    `fall`, `width`, `period`) or `sin` (`offset`, `amplitude`, `frequency`), plus
+    optional `ac: {magnitude, phase?}` emitted as `AC mag [phase]`. In `ac` analysis
+    an unoverridden `sin` source gets `AC <amplitude>` and other waveforms `AC 0`.
+
+Validation runs `compileCapabilitySchema(GENERAL_ANALOG_SETTINGS_SCHEMA)` first,
+then semantic checks: positive finite timing and component values, bounded AC
+points and `stop > start`, kind-specific pin counts, no duplicate pin numbers in
+an entry, no two-pin device with both pins on one net, known non-passive
+non-excluded `partId` used at most once, and kind-appropriate parameter fields
+(e.g. `bf` rejected on a diode, missing `waveform` rejected on a source). Any
+participating active non-passive part (excluding power symbols, `PWR_FLAG` and
+simulation ports) that is missing from `devices` fails visibly with its `ref`.
+`exclude_from_sim` parts are omitted. A `GND` symbol is required by `spiceNets`.
+
+Deck safety is structural: instance names (`R1`, `V1`, `Q1`, `M1`, `D1`, `X1`, ...),
+model/subcircuit names (`OPENPE_<inst>`, `OPENPE_OA_<n>`) and node names (`0`,
+`n1`, ...) are generated by the compiler, and every numeric token passes through
+`formatSpiceNumber` (finite check and canonical precision formatting). Native
+`ref`, label text, `Value` strings and user model names never enter the deck. The
+deck ends with `.end` after `.options reltol=0.001`, instances, `.model`/`.subckt`
+blocks and `.tran step stop [start [maxstep]]`, `.op` or `.ac dec|lin points start stop`.
+
+`parseGeneralAnalogRawAscii(text, analysis)` in the same module parses ASCII
+ngspice raw text only (`Binary:` and NUL bytes are rejected), supporting
+`No. Variables:`/`No. of Variables:` and `No. of Points:`/`No. of Points:` headers,
+index-prefixed point rows with continuation values on following lines, `re,im`
+complex tokens for `ac`, strict finite decimal/exponent tokens and exact
+`pointCount` consumption (up to 5,000,000 points and 5,000,000 scalar values).
+It returns `realSeries` (`tran`/`op`) or `complexSeries` (`ac`); helpers
+`complexMagnitudeDb` (`20*log10(hypot(real,imag))`) and `complexPhaseDeg`
+(`atan2` in degrees) convert AC vectors. Bounds are pinned by
+`tests/spice-general-analog.test.ts`.
+
+A service route that writes these decks and executes ngspice, waveform rendering
+for `.op`/`.ac` and a dialog collecting pin mappings are not wired. Solver
+execution therefore remains limited to the reviewed transient profiles above.
+These results are not general KiCad model support, ERC/DRC, complete losses or
+production validation.
 
 ## Plugin lifecycle and design inputs
 

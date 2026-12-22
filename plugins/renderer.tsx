@@ -6,6 +6,9 @@ import ParasiticsIcon from './layout-parasitics/renderer/Icon';
 import EmcIcon from './emc-analysis/renderer/Icon';
 import PowerIntegrityIcon from './power-integrity/renderer/Icon';
 import PowerSimulationIcon from './power-simulation/renderer/Icon';
+import RfReviewIcon from './rf-review/renderer/Icon';
+import DdrReviewIcon from './ddr-review/renderer/Icon';
+import RfMatchIcon from './rf-match/renderer/Icon';
 import {
   SPICE_PLUGIN_ID,
   THERMAL_PLUGIN_ID,
@@ -14,6 +17,9 @@ import {
   EMC_PLUGIN_ID,
   POWER_INTEGRITY_PLUGIN_ID,
   POWER_SIMULATION_PLUGIN_ID,
+  RF_REVIEW_PLUGIN_ID,
+  DDR_REVIEW_PLUGIN_ID,
+  RF_MATCH_PLUGIN_ID,
 } from './catalog.mjs';
 
 export const pluginIcons: Record<string, ComponentType> = {
@@ -24,4 +30,7 @@ export const pluginIcons: Record<string, ComponentType> = {
   [EMC_PLUGIN_ID]: EmcIcon,
   [POWER_INTEGRITY_PLUGIN_ID]: PowerIntegrityIcon,
   [POWER_SIMULATION_PLUGIN_ID]: PowerSimulationIcon,
+  [RF_REVIEW_PLUGIN_ID]: RfReviewIcon,
+  [DDR_REVIEW_PLUGIN_ID]: DdrReviewIcon,
+  [RF_MATCH_PLUGIN_ID]: RfMatchIcon,
 };

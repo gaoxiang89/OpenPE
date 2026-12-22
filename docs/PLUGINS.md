@@ -115,6 +115,9 @@ uses a native picker, never a renderer-supplied path/source or Agent tool.
 | [Layout Parasitics](LAYOUT.md#layout-parasitics) | `layout-parasitics@openpe` | Layout Plugins toolbar group                                   | Copper R/L extraction, terminal and [tag measurements](LAYOUT.md#measuring-tagged-routes) and native schematic import |
 | [EMC Analysis](EMC.md) | `emc-analysis@openpe` | Layout Plugins toolbar group | Explicit intent, geometric findings, locating, manual review/exceptions and HTML/JSON reports |
 | [Power Integrity](LAYOUT.md#power-integrity) | `power-integrity@openpe` | Layout Plugins toolbar group | DC load voltage and drop, copper loss shares and per-layer voltage and current density maps |
+| [RF Layout Review](#rf-ddr-and-matching-review-plugins) | `rf-review@openpe` | Marketplace card and scoped `rf.reviewLayout` query (no toolbar panel) | Geometric keepout, aggressor clearance and reference-via findings with partial coverage |
+| [DDR Layout Review](#rf-ddr-and-matching-review-plugins) | `ddr-review@openpe` | Marketplace card and scoped `ddr.reviewLayout` query (no toolbar panel) | Group length spread, pair skew/width and saved reference-plane sample coverage |
+| [RF Matching](#rf-ddr-and-matching-review-plugins) | `rf-match@openpe` | Marketplace card and scoped `rf.analyzeMatching` query (no toolbar panel) | Before/after S11 dB, phase, VSWR and return-loss band summaries |
 
 Toolbar groups appear when an installed and enabled plugin contributes an
 action. Use the shared [toolbar order and spacing](../DESIGN.md#toolbars-and-tool-settings).
@@ -287,6 +290,66 @@ adds no autorouter, arbitrary scripts, format support, standards database,
 parasitic extraction, fabrication exporter or certification. OpenPE's KiCad 10
 contract governs upstream tool examples; unsupported checks remain missing
 evidence.
+
+## RF, DDR and matching review plugins
+
+RF Layout Review, DDR Layout Review and RF Matching are built-in marketplace
+plugins registered through independent `bundledPluginSettings` groups with their
+own settings files. They register read-only `owner: 'plugin'` queries on the
+per-project `CapabilityHost` from their `renderer/capabilities.ts` adapters and
+own no project files, solver runs, docks or persisted analysis results.
+Disabling or uninstalling a plugin revokes its scope through `createPluginScope`,
+which unregisters the capability and aborts in-flight requests and late results;
+it never modifies native project files. Workbench registers their adapters in
+`components/Workbench.tsx`. Pure domain math for transmission-line impedance
+estimation also lives in `lib/pcb-impedance.ts` (Hammerstad-Jensen microstrip Z0
+and bisection width inversion, IPC-2141 stripline Z0 and width inversion over
+`planeSpacingMm`, and the approximate coupled differential microstrip formula
+`2*Z0*(1-0.48*exp(-0.96*s/h))`); `lib/pcb-impedance.ts` is a pure helper module and
+is not currently exposed as a standalone UI control or capability ID.
+
+All three return explicit evidence against caller-supplied budgets and mark
+coverage partial; none establishes timing closure, signal integrity, RF matching
+correctness, EMC emissions or regulatory compliance.
+
+- **RF Layout Review (`rf.reviewLayout`).** Input
+  `{rfNetIds,referenceZoneIds,referenceViaNetId,maxReferenceViaDistanceMm,antennaKeepouts?,aggressorNetIds?,minAggressorClearanceMm?}`.
+  Antenna keepout circles test track capsules (centreline segment minus half
+  width), via circles (`diameter/2`), tessellated copper pad outer lands (drill
+  holes not subtracted) and saved fills of enabled non-keepout copper zones
+  (zone outlines and unfilled zones are never substituted). Aggressor clearance
+  compares track centreline distances minus half widths against the budget with
+  a bounded pair budget and exact global minimum reported when computed.
+  Reference-via distance compares each RF track centreline segment to the nearest
+  `referenceViaNetId` via centre (via radius not subtracted); RF nets with no
+  reference vias receive an explicit diagnostic finding. `requireSupportedPCBCopper`
+  rejects arc tracks, custom pads and other unsupported copper shapes rather than
+  approximating them.
+- **DDR Layout Review (`ddr.reviewLayout`).** Input
+  `{groups,differentialPairs?,referenceZoneIds?}`. Group lengths sum straight
+  `hypot` centreline lengths and exact arc sweep lengths (chord fallback only for
+  degenerate collinear arcs) including stubs/branches and excluding vias, pads and
+  pours; per-net track, straight-track, arc-track and via counts accompany
+  `spreadMm`. Differential pair rows compare P/N lengths, sorted distinct width
+  sets and via counts. Reference-plane checks sample each track/arc (3–33 samples
+  with endpoints and midpoint included, capped at 200,000 samples and 20M geometry
+  operations) against the even-odd union of completed, enabled, non-keepout
+  `filledPolygons` on the selected zones with a 1e-7 mm boundary tolerance and
+  report sample fractions (not exact length fractions) and first uncovered positions.
+  `findings` on all three geometry/matching reviews are bounded (256 findings on
+  the PCB reviews with `findingsTruncated`).
+- **RF Matching (`rf.analyzeMatching`).** Input
+  `{load,systemImpedanceOhm,elements,returnLossThresholdDb?}`. Touchstone subset is
+  1.x single-port `S` parameters with `RI`, `MA` or `DB` (default `MA` at `R 50` and
+  `Hz`), optional bracket headers `[Version]` (`1.x`), `[Number of Ports] 1`,
+  `[Number of Frequencies]` and `[Network Data]` only; multi-port files, non-`S`
+  parameters and `[Noise Data]` reject explicitly. Comments and line wrapping are
+  supported; frequencies must be strictly increasing after unit conversion for
+  reactance analysis, and point count is `1..100,000`. Impedance ladder math walks
+  `elements` from last index to `0` (array ordered source→load), adding `jωL` or
+  `1/(jωC)` for series elements and `1/(1/Z + 1/Zp)` for shunt elements. S-parameter
+  files and constant-gamma loads are referenced to `systemImpedanceOhm` for both
+  `before` and `after` points.
 
 ## Provider discovery and management
 

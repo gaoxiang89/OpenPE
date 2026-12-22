@@ -37,6 +37,8 @@ Model contents and logs remain unavailable to Agents, including explicit project
 - [Layout Thermal capabilities](#layout-thermal-capabilities)
 - [Layout Parasitics capabilities](#layout-parasitics-capabilities)
 - [EMC Analysis capabilities](#emc-analysis-capabilities)
+- [RF, DDR and matching review capabilities](#rf-ddr-and-matching-review-capabilities)
+- [General analog deck compilation](#general-analog-deck-compilation)
 - [Agent tools](#agent-tools)
 - [Browser development preview transport](#browser-development-preview-transport)
 - [Local HTTP service](#local-http-service)
@@ -1724,6 +1726,97 @@ The import shares the DC query's project and revision gates and requires SPICE
 Simulation and a live saved-project grant. Its catalog identifies the matching
 result and its native waveform. A changed result requires a fresh catalog. Both
 steps are load-only and leave project data and undo history intact.
+
+## RF, DDR and matching review capabilities
+
+`rf.reviewLayout` and `ddr.reviewLayout` are read-only plugin queries owned by
+`rf-review@openpe` and `ddr-review@openpe`. Both require confirmed plugin
+availability in Marketplace, a current PCB on an active project, clear Source
+and `editingBlocked` barriers, and a matching `expectedRevision` when supplied.
+Handlers check cancellation before and after the pure domain call and re-check
+the revision. Results return `{ boardId, revision, result }`. Both capabilities
+are registered per project in `components/Workbench.tsx` from
+`plugins/rf-review/renderer/capabilities.ts` and
+`plugins/ddr-review/renderer/capabilities.ts`. Disabling or uninstalling either
+plugin unregisters its scoped capability.
+
+`rf.reviewLayout` accepts required `{rfNetIds,referenceZoneIds,referenceViaNetId,maxReferenceViaDistanceMm}`
+and optional `{antennaKeepouts,aggressorNetIds,minAggressorClearanceMm}`.
+`rfNetIds` (1–32 unique) and `referenceViaNetId` are existing PCB net IDs;
+`referenceZoneIds` (1–32 unique) are existing zones on copper layers.
+`antennaKeepouts` holds up to 16 `{id,center:{x,y},radiusMm}` circles in board mm.
+`aggressorNetIds` and `minAggressorClearanceMm` must be supplied together and
+`aggressorNetIds` must be disjoint from `rfNetIds`. The domain requires
+supported PCB copper via `requireSupportedPCBCopper`, so boards rejected by that
+boundary (including arc tracks and custom pads) fail rather than being partially
+reinterpreted. It measures track-capsule clearance inside antenna circles,
+track-to-track copper clearance against aggressor tracks, and RF segment distance
+to the nearest reference-net via centre. `result` contains `completeness:"partial"`,
+coverage counts, summary counts by finding kind, up to 256 findings with
+`measuredMm`, `budgetMm`, `netIds`, `objectIds` and `position`, truncation flag,
+`coverageNotes` and `notVerified`. Findings identify evidence, not RF performance,
+impedance compliance or emissions.
+
+`ddr.reviewLayout` accepts `{groups,differentialPairs?,referenceZoneIds?}`.
+`groups` (1–16) hold `{name,netIds,maxSpreadMm}` with 2–64 unique existing net
+IDs per group. `differentialPairs` (up to 32) hold
+`{name,pNetId,nNetId,maxSkewMm}` with distinct existing nets. Group length sums
+straight track centreline lengths and exact circular arc sweep lengths, including
+branches and stubs but excluding via barrels, pads and pours; group `spreadMm`
+is `max - min` and findings compare it to `maxSpreadMm`. Differential pair rows
+report `skewMm`, sorted distinct `pWidthsMm`/`nWidthsMm` and width/via count
+mismatch metrics; findings cover skew and width mismatch. When
+`referenceZoneIds` is non-empty, track/arc samples (up to 33 per item within the
+total sample cap) are checked against completed enabled non-keepout saved fill
+contours on those zones, reporting sample coverage fractions and gap findings.
+Result `findings` are capped at 256 with `findingsTruncated`, plus
+`coverageNotes` and `notVerified`. It does not compute timing closure, channel
+response or JEDEC compliance. Limits and semantics are owned by
+[Plugins](PLUGINS.md#rf-ddr-and-matching-review-plugins); regressions live in
+`tests/rf-review.test.ts` and `tests/ddr-review.test.ts`.
+
+`rf.analyzeMatching` is a read-only query owned by `rf-match@openpe`, registered
+from `plugins/rf-match/renderer/capabilities.ts` under plugin lifecycle,
+Source/edit, open-project and optional `expectedRevision` gates. It accepts
+`{load,systemImpedanceOhm,elements,returnLossThresholdDb?}`:
+`load` is either `{kind:'touchstone-s1p',text}` (up to 4,000,000 characters of
+Touchstone 1.x single-port S-parameter text) or
+`{kind:'constant-gamma',gamma:{real,imag},frequenciesHz}` with strictly increasing
+frequencies. `elements` (0–8) are strict objects of kind `series-l`, `series-c`,
+`shunt-l` or `shunt-c` with positive `henry` or `farad` bounds, ordered from source
+toward load. It returns `{before,after,summary}` from pure
+`plugins/rf-match/domain/matching.ts` where each point carries `{frequencyHz,s11Db,phaseDeg,vswr}`
+(`vswr` is `null` when reflection magnitude is at least `1 - 1e-12`, and `s11Db` is
+clamped at `-300`). `summary` covers the `after` minimum and its contiguous band
+at or below `-returnLossThresholdDb` (default 10 dB, band and fractional bandwidth
+`0` when unmatched). Touchstone parsing supports `Hz/kHz/MHz/GHz`, `RI/MA/DB`,
+`R` reference impedance and the documented 1.0 bracket subset, rejecting
+multi-port, non-`S` and noise blocks. Lumped quasi-static results exclude component
+SRF/parasitics, PCB trace parasitics and EM coupling. Tests:
+`tests/rf-match.test.ts`.
+
+## General analog deck compilation
+
+`simulation.compileGeneralAnalog` is a read-only query owned by the SPICE plugin
+`spice-simulation@openpe`, listed in its manifest contributions and registered
+from `plugins/spice-simulation/renderer/general-analog-capabilities.ts`. It
+requires SPICE plugin availability, clear `editingBlocked` and Source-draft
+barriers, an open project and matching `expectedRevision` when supplied, and is
+unregistered on plugin disable/uninstall or Workbench teardown.
+
+Input is `{analysis,devices}` (`GENERAL_ANALOG_SETTINGS_SCHEMA`): `analysis` is
+`{kind:'tran',stop,step,start?,maxStep?}`, `{kind:'op'}` or
+`{kind:'ac',scale:'dec'|'lin',points,start,stop}`; `devices` (up to 256) supplies
+`partId`, `kind`, `pins` and closed optional numeric parameters or `waveform`.
+It compiles the current accepted pages via `spiceCircuitForPages` and
+`projectSchematicPages` using pure `buildGeneralAnalogDeck` from
+`plugins/spice-simulation/domain/general-analog.ts` and returns
+`{revision,deck,analysisKind,lines,instances,notices,notSupported}`. It does not
+spawn ngspice, read model files or emit `.control`/`.include` directives; existing
+`simulation.run` transient execution and its reviewed profile scope are unchanged.
+Pin conventions, model templates and parser bounds are defined in
+[SIMULATION.md](SIMULATION.md#general-analog-deck-compilation). Tests:
+`tests/spice-general-analog.test.ts` and `tests/general-analog-capabilities.test.ts`.
 
 ## Agent tools
 

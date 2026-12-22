@@ -4,7 +4,7 @@
 
 The separate [architecture vision](../assets/vision.drawio) retains the original Page-2 concept and an adapted future direction. Its dashed goals do not define current capabilities; [assets/README.md](../assets/README.md) explains the two sheets.
 
-OpenPE is an Electron desktop application with a Next.js/React renderer and authenticated loopback Express service. Packaged Express runs in Electron's main process. SPICE, Pulsim, Layout Thermal, PE Layout Skill, Layout Parasitics, EMC Analysis and Power Integrity are bundled in the application with independent lifecycle gates. Each feature owns its directory under `plugins/`; installed local JavaScript packages extend the shared catalog through the bounded QuickJS runtime.
+OpenPE is an Electron desktop application with a Next.js/React renderer and authenticated loopback Express service. Packaged Express runs in Electron's main process. SPICE, Pulsim, Layout Thermal, PE Layout Skill, Layout Parasitics, EMC Analysis, Power Integrity, RF Layout Review, DDR Layout Review and RF Matching are bundled in the application with independent lifecycle gates. Each feature owns its directory under `plugins/`; installed local JavaScript packages extend the shared catalog through the bounded QuickJS runtime.
 
 [Core](CORE.md) owns transactions; [API](API.md) owns executable schemas/transports; [Format](FORMAT.md) owns native content; [Design](../DESIGN.md) owns visual interaction. [Development](DEVELOPMENT.md) covers setup and [AGENTS](../AGENTS.md) defines engineering/check requirements. The [documentation index](README.md) routes feature workflows to their owning contracts.
 
@@ -40,6 +40,7 @@ flowchart TB
     API --> Parasitics[Plugin: Layout Parasitics]
     API --> EMC[Plugin: EMC Analysis · intent / geometric review / reports]
     API --> PI[Plugin: Power Integrity · DC solve Worker]
+    API --> ReviewPlugins[Plugins: RF / DDR geometric review and RF matching · scoped queries]
     PI -->|Accepted PCB read| Core
     PI -->|Read-only copper graph| Parasitics
     API --> Ports[Host adapters: files / Git / libraries / CAD preparation]
@@ -455,6 +456,16 @@ and justified exceptions remain separate from automatic findings and Core data.
 The shared GUI/Agent export command serializes current evidence and explicit
 manual decisions to a fixed-name renderer download outside project storage.
 [EMC Analysis](EMC.md) defines measurements, review contracts and incomplete coverage.
+
+RF Layout Review, DDR Layout Review and RF Matching expose scoped read-only
+queries on the per-project CapabilityHost from `plugins/*/renderer/capabilities.ts`,
+gated by confirmed Marketplace availability, plugin lifecycle scope, Source/edit
+barriers and explicit revisions. Pure domain modules compute bounded partial-coverage
+geometry findings or lumped matching traces and never mutate Core documents or
+write project files. SPICE's `simulation.compileGeneralAnalog` shares the SPICE
+plugin scope and invokes pure netlist compilation without spawning ngspice.
+[Plugins](PLUGINS.md#rf-ddr-and-matching-review-plugins) and
+[API](API.md#rf-ddr-and-matching-review-capabilities) define their contracts and limits.
 
 EMC Flyback uses the same host-owned portable-model resolution as the other SPICE projects. Its four checked-in `examples/emc-flyback/models/*.lib` files provide model bodies; the pure compiler emits only fixed model IDs/includes. A generated hash lock joins the shared allowlist. Electron supplies the original or packaged example root to the model store; neither renderer requests nor native text select a model resource root.
 

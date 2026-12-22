@@ -87,6 +87,9 @@ OpenPE 会自动检测本机的 Codex、Claude Code、DeepSeek Harness、Pi 和 
 | [Layout Parasitics](docs/LAYOUT.md#layout-parasitics) | 查看铜网络，测量两端参数或按[元件标签批量提取路径参数](docs/LAYOUT.md#measuring-tagged-routes)，生成 SPICE 子电路或在原理图中添加可编辑的 R/L 区块 | 焊盘视为理想导体，单条路径的部分电感不等于回路电感 |
 | [EMC Analysis](docs/EMC.md)                           | 检查 PCB 几何中的 EMC 风险并记录报告                                             | 属于设计评审，不给出辐射或合规结论       |
 | [Power Integrity](docs/LAYOUT.md#power-integrity)     | 计算电源和回流路径的直流压降，显示负载电压、铜损以及各层的电压和电流密度分布图   | 一个理想电源和最多 16 个恒流负载         |
+| [RF Layout Review](docs/PLUGINS.md#rf-ddr-and-matching-review-plugins) | 通过 `rf.reviewLayout` 检查天线净空圆、射频与干扰走线间距及参考地过孔距离 | 仅几何评审，覆盖范围有限；不给出射频性能或合规结论 |
+| [DDR Layout Review](docs/PLUGINS.md#rf-ddr-and-matching-review-plugins) | 通过 `ddr.reviewLayout` 评审网络组内走线长度差、差分对偏斜/线宽及已保存参考铺铜覆盖 | 仅几何评审，不给出时序收敛或 JEDEC 合规结论 |
+| [RF Matching](docs/PLUGINS.md#rf-ddr-and-matching-review-plugins) | 解析 `.s1p` S11 数据并通过 `rf.analyzeMatching` 评估集总 L/C 匹配网络 | 准静态集总模型，不含元件寄生或电磁耦合 |
 | PE Layout Skill                                       | 为 Agent 提供电力电子 PCB 设计指导                                               | 仅为指导；不是自动布线器                 |
 
 你也可以安装本地 JavaScript 插件，插件需声明输入，并可选择申请工程读取权限。详见 [plugin SDK](docs/PLUGINS.md#plugin-packages-and-sdk)。

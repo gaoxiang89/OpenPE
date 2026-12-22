@@ -300,6 +300,10 @@ import {
 import { useWorkbenchPlugins, registerWorkbenchPluginCapabilities } from '@/lib/workbench-plugins';
 import { registerLayoutParasiticsCapability } from '../plugins/layout-parasitics/renderer/capabilities';
 import { registerEmcCapabilities } from '../plugins/emc-analysis/renderer/capabilities';
+import { registerRfReviewCapabilities } from '../plugins/rf-review/renderer/capabilities';
+import { registerDdrReviewCapabilities } from '../plugins/ddr-review/renderer/capabilities';
+import { registerRfMatchCapabilities } from '../plugins/rf-match/renderer/capabilities';
+import { registerGeneralAnalogCapabilities } from '../plugins/spice-simulation/renderer/general-analog-capabilities';
 import {
   registerPowerIntegrityCapability,
   type PowerIntegrityResponse,
@@ -1926,6 +1930,25 @@ export default function Workbench({
       core.getSnapshot,
       () => originRef.current.active,
     );
+    const disposeRfReview = registerRfReviewCapabilities(
+      capabilityHost,
+      core.getSnapshot,
+      () => originRef.current.active,
+    );
+    const disposeDdrReview = registerDdrReviewCapabilities(
+      capabilityHost,
+      core.getSnapshot,
+      () => originRef.current.active,
+    );
+    const disposeRfMatch = registerRfMatchCapabilities(
+      capabilityHost,
+      core.getSnapshot,
+      () => originRef.current.active,
+    );
+    const disposeGeneralAnalog = registerGeneralAnalogCapabilities(
+      capabilityHost,
+      core.getSnapshot,
+    );
     const powerIntegrity = registerPowerIntegrityCapability(
       capabilityHost,
       core,
@@ -1969,6 +1992,10 @@ export default function Workbench({
       disposeGuidance();
       disposeParasitics();
       disposeEmc();
+      disposeRfReview();
+      disposeDdrReview();
+      disposeRfMatch();
+      disposeGeneralAnalog();
       cancelPowerIntegrityRun.current = null;
       powerIntegrity.dispose();
       disposePlugins();

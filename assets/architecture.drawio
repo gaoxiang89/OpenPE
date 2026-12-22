@@ -50,7 +50,7 @@
                     <mxGeometry height="46" width="520" x="20" y="212" as="geometry"/>
                 </mxCell>
                 <mxCell id="plugins" parent="1" style="swimlane;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#202020;fillColor=#fafafa;strokeColor=#dbdbdb;strokeWidth=1;shadow=0;arcSize=8;fontStyle=1;align=left;verticalAlign=middle;horizontal=1;startSize=40;collapsible=0;container=1;swimlaneFillColor=#fafafa;spacingLeft=20;" value="plugins/ · Built-in features and local extensions" vertex="1">
-                    <mxGeometry height="260" width="590" x="680" y="430" as="geometry"/>
+                    <mxGeometry height="320" width="590" x="680" y="430" as="geometry"/>
                 </mxCell>
                 <mxCell id="spice" parent="plugins" style="rounded=1;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=15;fontColor=#202020;fillColor=#ffffff;strokeColor=#bdbdbd;strokeWidth=1;shadow=0;arcSize=8;fontStyle=0;align=center;verticalAlign=middle;spacing=6;" value="SPICE&#xa;Tag · models · waveforms" vertex="1">
                     <mxGeometry height="60" width="240" x="20" y="60" as="geometry"/>
@@ -73,8 +73,17 @@
                 <mxCell id="parasitics" parent="plugins" style="rounded=1;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=15;fontColor=#202020;fillColor=#ffffff;strokeColor=#bdbdbd;strokeWidth=1;shadow=0;arcSize=8;fontStyle=0;align=center;verticalAlign=middle;spacing=6;" value="Layout Parasitics · adaptive PEEC&#xa;Net · Terminal · Tags · SPICE" vertex="1">
                     <mxGeometry height="50" width="260" x="20" y="190" as="geometry"/>
                 </mxCell>
+                <mxCell id="rf-review" parent="plugins" style="rounded=1;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=13;fontColor=#202020;fillColor=#ffffff;strokeColor=#bdbdbd;strokeWidth=1;shadow=0;arcSize=8;fontStyle=0;align=center;verticalAlign=middle;spacing=6;" value="RF Layout Review&#xa;rf.reviewLayout" vertex="1">
+                    <mxGeometry height="44" width="180" x="20" y="245" as="geometry"/>
+                </mxCell>
+                <mxCell id="ddr-review" parent="plugins" style="rounded=1;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=13;fontColor=#202020;fillColor=#ffffff;strokeColor=#bdbdbd;strokeWidth=1;shadow=0;arcSize=8;fontStyle=0;align=center;verticalAlign=middle;spacing=6;" value="DDR Layout Review&#xa;ddr.reviewLayout" vertex="1">
+                    <mxGeometry height="44" width="170" x="215" y="245" as="geometry"/>
+                </mxCell>
+                <mxCell id="rf-match" parent="plugins" style="rounded=1;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=13;fontColor=#202020;fillColor=#ffffff;strokeColor=#bdbdbd;strokeWidth=1;shadow=0;arcSize=8;fontStyle=0;align=center;verticalAlign=middle;spacing=6;" value="RF Matching&#xa;rf.analyzeMatching" vertex="1">
+                    <mxGeometry height="44" width="170" x="400" y="245" as="geometry"/>
+                </mxCell>
                 <mxCell id="plugin-runtime" parent="plugins" style="text;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=12;fontColor=#5c5c5c;align=center;verticalAlign=middle;" value="Local JS packages · QuickJS workers · Scoped queries · Project data folders" vertex="1">
-                    <mxGeometry height="20" width="550" x="20" y="240" as="geometry"/>
+                    <mxGeometry height="20" width="550" x="20" y="292" as="geometry"/>
                 </mxCell>
                 <mxCell id="host" parent="1" style="swimlane;html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#202020;fillColor=#fafafa;strokeColor=#dbdbdb;strokeWidth=1;shadow=0;arcSize=8;fontStyle=1;align=left;verticalAlign=middle;horizontal=1;startSize=40;collapsible=0;container=1;swimlaneFillColor=#fafafa;spacingLeft=20;" value="Host · Windows x64 / macOS arm64 / Linux x64 · Electron / Loopback Express" vertex="1">
                     <mxGeometry height="210" width="1190" x="80" y="760" as="geometry"/>

@@ -1,0 +1,22 @@
+{
+  "id": "ddr-review@openpe",
+  "name": "DDR Layout Review",
+  "description": "Review DDR-style net-group length spread, differential pair skew/width and reference-plane geometric coverage.",
+  "detail": "Measure current PCB track and via geometry for explicit net groups, differential pairs and reference plane zone fills using user-supplied geometric budgets. This is geometric length, skew, width and saved reference-plane coverage review only: it does NOT establish timing closure, signal integrity, return-current continuity, channel simulation results or JEDEC compliance.",
+  "version": "0.1.0",
+  "author": "OpenPE",
+  "category": "PCB design",
+  "capabilities": [
+    "Net-group routed length spread review",
+    "Differential pair skew and width review",
+    "Saved reference-plane coverage sampling",
+    "Finding object IDs and board positions"
+  ],
+  "apiVersion": 1,
+  "runtime": "builtin",
+  "permissions": [],
+  "contributes": {
+    "capabilities": ["ddr.reviewLayout"]
+  },
+  "projectDirectory": "ddr-review"
+}

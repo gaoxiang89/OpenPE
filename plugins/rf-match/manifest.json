@@ -1,0 +1,21 @@
+{
+  "id": "rf-match@openpe",
+  "name": "RF Matching",
+  "description": "Analyze S-parameter loads and lumped RF matching networks.",
+  "detail": "Parse single-port Touchstone S11 data and evaluate up to eight series or shunt lumped L/C matching elements against a system impedance. Performs lumped quasi-static matching analysis only: it does not model component self-resonant frequency or parasitics, PCB trace parasitics, or EM coupling, and does not guarantee RF compliance.",
+  "version": "0.1.0",
+  "author": "OpenPE",
+  "category": "Simulation & analysis",
+  "capabilities": [
+    "Single-port Touchstone S11 parsing and renormalization",
+    "Series and shunt lumped L/C matching network analysis",
+    "Input and matched S11, phase, VSWR and return-loss bandwidth summaries"
+  ],
+  "apiVersion": 1,
+  "runtime": "builtin",
+  "permissions": [],
+  "contributes": {
+    "capabilities": ["rf.analyzeMatching"]
+  },
+  "projectDirectory": "rf-match"
+}

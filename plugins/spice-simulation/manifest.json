@@ -2,11 +2,17 @@
   "id": "spice-simulation@openpe",
   "name": "SPICE",
   "description": "Run supported circuit transients and inspect voltage and current waveforms.",
-  "detail": "Simulate supported power-electronics circuits locally with the bundled ngspice solver. Configure transient timing, probe net voltages and component currents, and compare actual solver samples with waveform cursors. Supported circuits and verified model limits apply; results are not ERC, DRC or production validation.",
+  "detail": "Simulate supported power-electronics circuits locally with the bundled ngspice solver. Configure transient timing, probe net voltages and component currents, and compare actual solver samples with waveform cursors. Supported circuits and verified model limits apply; results are not ERC, DRC or production validation. simulation.compileGeneralAnalog compiles bounded analog primitive decks for transient, operating-point and AC analyses without executing a solver.",
   "version": "1.0.0",
   "author": "OpenPE",
   "category": "Simulation",
-  "capabilities": ["Transient analysis", "Voltage and current probes", "Waveforms", "Local solver"],
+  "capabilities": [
+    "Transient analysis",
+    "Voltage and current probes",
+    "Waveforms",
+    "Local solver",
+    "General analog netlist compilation (tran, op, ac)"
+  ],
   "apiVersion": 1,
   "runtime": "builtin",
   "permissions": [],
@@ -17,7 +23,8 @@
       "simulation.probes",
       "simulation.run",
       "simulation.cancel",
-      "simulation.presentation"
+      "simulation.presentation",
+      "simulation.compileGeneralAnalog"
     ]
   },
   "projectDirectory": "schematic-spice"

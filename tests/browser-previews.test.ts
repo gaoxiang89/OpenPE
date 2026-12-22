@@ -170,9 +170,12 @@ test('browser plugin routes share bundled lifecycle and delegate provider operat
     const { token } = await (await post('session')).json();
     const plugin = (action: string, body = {}) => post(`plugin/${action}`, body, token);
     const catalog: WorkbenchPluginCatalog = await (await plugin('catalog')).json();
-    assert.equal(catalog.plugins.length, 7);
+    assert.equal(catalog.plugins.length, 10);
     assert.ok(catalog.plugins.some(({ id }) => id === 'power-simulation@openpe'));
     assert.ok(catalog.plugins.some(({ id }) => id === 'power-integrity@openpe'));
+    assert.ok(catalog.plugins.some(({ id }) => id === 'rf-review@openpe'));
+    assert.ok(catalog.plugins.some(({ id }) => id === 'ddr-review@openpe'));
+    assert.ok(catalog.plugins.some(({ id }) => id === 'rf-match@openpe'));
     assert.ok(catalog.plugins.every(({ installed, enabled }) => installed && enabled));
     assert.equal((await plugin('guide?document=workflow')).status, 200);
     assert.equal((await plugin('guide?document=missing')).status, 400);

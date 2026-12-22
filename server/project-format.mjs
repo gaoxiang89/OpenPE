@@ -41071,11 +41071,17 @@ var manifest_default = {
   id: "spice-simulation@openpe",
   name: "SPICE",
   description: "Run supported circuit transients and inspect voltage and current waveforms.",
-  detail: "Simulate supported power-electronics circuits locally with the bundled ngspice solver. Configure transient timing, probe net voltages and component currents, and compare actual solver samples with waveform cursors. Supported circuits and verified model limits apply; results are not ERC, DRC or production validation.",
+  detail: "Simulate supported power-electronics circuits locally with the bundled ngspice solver. Configure transient timing, probe net voltages and component currents, and compare actual solver samples with waveform cursors. Supported circuits and verified model limits apply; results are not ERC, DRC or production validation. simulation.compileGeneralAnalog compiles bounded analog primitive decks for transient, operating-point and AC analyses without executing a solver.",
   version: "1.0.0",
   author: "OpenPE",
   category: "Simulation",
-  capabilities: ["Transient analysis", "Voltage and current probes", "Waveforms", "Local solver"],
+  capabilities: [
+    "Transient analysis",
+    "Voltage and current probes",
+    "Waveforms",
+    "Local solver",
+    "General analog netlist compilation (tran, op, ac)"
+  ],
   apiVersion: 1,
   runtime: "builtin",
   permissions: [],
@@ -41086,7 +41092,8 @@ var manifest_default = {
       "simulation.probes",
       "simulation.run",
       "simulation.cancel",
-      "simulation.presentation"
+      "simulation.presentation",
+      "simulation.compileGeneralAnalog"
     ]
   },
   projectDirectory: "schematic-spice"
@@ -41259,6 +41266,77 @@ var manifest_default7 = {
   projectDirectory: "power-simulation"
 };
 
+// plugins/rf-review/manifest.json
+var manifest_default8 = {
+  id: "rf-review@openpe",
+  name: "RF Layout Review",
+  description: "Review RF layout geometry against user-supplied clearances, keepout circles and stitching-via budgets.",
+  detail: "Compare accepted PCB copper geometry with explicit user-supplied geometric budgets: antenna keepout circle intrusions from copper objects, spacing between selected RF and aggressor tracks, and distance from RF tracks to reference-net vias. Reference copper zones must be ground reference copper zones on copper layers with known net IDs. This is a geometric layout review against user budgets and geometry only. It never claims RF performance, characteristic impedance compliance, antenna or impedance matching correctness, electromagnetic emissions or regulatory certification.",
+  version: "0.1.0",
+  author: "OpenPE",
+  category: "PCB design",
+  capabilities: [
+    "Antenna keepout circle copper intrusion checks",
+    "RF-to-aggressor track clearance checks",
+    "Reference stitching-via distance checks",
+    "Explicit user geometric budgets with partial-coverage evidence"
+  ],
+  apiVersion: 1,
+  runtime: "builtin",
+  permissions: [],
+  contributes: {
+    capabilities: ["rf.reviewLayout"]
+  },
+  projectDirectory: "rf-review"
+};
+
+// plugins/ddr-review/manifest.json
+var manifest_default9 = {
+  id: "ddr-review@openpe",
+  name: "DDR Layout Review",
+  description: "Review DDR-style net-group length spread, differential pair skew/width and reference-plane geometric coverage.",
+  detail: "Measure current PCB track and via geometry for explicit net groups, differential pairs and reference plane zone fills using user-supplied geometric budgets. This is geometric length, skew, width and saved reference-plane coverage review only: it does NOT establish timing closure, signal integrity, return-current continuity, channel simulation results or JEDEC compliance.",
+  version: "0.1.0",
+  author: "OpenPE",
+  category: "PCB design",
+  capabilities: [
+    "Net-group routed length spread review",
+    "Differential pair skew and width review",
+    "Saved reference-plane coverage sampling",
+    "Finding object IDs and board positions"
+  ],
+  apiVersion: 1,
+  runtime: "builtin",
+  permissions: [],
+  contributes: {
+    capabilities: ["ddr.reviewLayout"]
+  },
+  projectDirectory: "ddr-review"
+};
+
+// plugins/rf-match/manifest.json
+var manifest_default10 = {
+  id: "rf-match@openpe",
+  name: "RF Matching",
+  description: "Analyze S-parameter loads and lumped RF matching networks.",
+  detail: "Parse single-port Touchstone S11 data and evaluate up to eight series or shunt lumped L/C matching elements against a system impedance. Performs lumped quasi-static matching analysis only: it does not model component self-resonant frequency or parasitics, PCB trace parasitics, or EM coupling, and does not guarantee RF compliance.",
+  version: "0.1.0",
+  author: "OpenPE",
+  category: "Simulation & analysis",
+  capabilities: [
+    "Single-port Touchstone S11 parsing and renormalization",
+    "Series and shunt lumped L/C matching network analysis",
+    "Input and matched S11, phase, VSWR and return-loss bandwidth summaries"
+  ],
+  apiVersion: 1,
+  runtime: "builtin",
+  permissions: [],
+  contributes: {
+    capabilities: ["rf.analyzeMatching"]
+  },
+  projectDirectory: "rf-match"
+};
+
 // plugins/runtime/manifest.mjs
 var record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 var text = (value, max = 200) => typeof value === "string" && value.length > 0 && value.length <= max && !value.includes("\0");
@@ -41336,7 +41414,10 @@ function createPluginCatalog(manifests) {
 var bundledPluginSettings = [
   { filename: "workbench-plugins-v1.json", plugins: [manifest_default, manifest_default2, manifest_default3, manifest_default4, manifest_default5] },
   { filename: "workbench-power-integrity-v1.json", plugins: [manifest_default6] },
-  { filename: "workbench-power-simulation-v1.json", plugins: [manifest_default7] }
+  { filename: "workbench-power-simulation-v1.json", plugins: [manifest_default7] },
+  { filename: "workbench-rf-review-v1.json", plugins: [manifest_default8] },
+  { filename: "workbench-ddr-review-v1.json", plugins: [manifest_default9] },
+  { filename: "workbench-rf-match-v1.json", plugins: [manifest_default10] }
 ];
 var bundledPlugins = createPluginCatalog(
   bundledPluginSettings.flatMap(({ plugins }) => plugins)
@@ -41348,6 +41429,9 @@ var LAYOUT_PARASITICS_PLUGIN_ID = manifest_default4.id;
 var EMC_PLUGIN_ID = manifest_default5.id;
 var POWER_INTEGRITY_PLUGIN_ID = manifest_default6.id;
 var POWER_SIMULATION_PLUGIN_ID = manifest_default7.id;
+var RF_REVIEW_PLUGIN_ID = manifest_default8.id;
+var DDR_REVIEW_PLUGIN_ID = manifest_default9.id;
+var RF_MATCH_PLUGIN_ID = manifest_default10.id;
 
 // plugins/runtime/project-data.mjs
 function pluginProjectDirectory(id) {
